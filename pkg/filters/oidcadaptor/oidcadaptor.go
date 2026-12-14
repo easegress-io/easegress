@@ -167,6 +167,7 @@ func (o *OIDCAdaptor) Init() {
 	parsed, err := url.Parse(o.spec.RedirectURI)
 	if err != nil {
 		logger.Errorf("parse redirectURI error: %s", err)
+		return
 	}
 	o.redirectPath = parsed.Path
 }
