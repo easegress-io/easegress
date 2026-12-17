@@ -103,6 +103,14 @@ type Spec struct {
 	RedirectURI string `json:"redirectURI" jsonschema:"required"`
 }
 
+// Validate validates the spec. RedirectURI may be an absolute URL or only a path.
+func (s *Spec) Validate() error {
+	if _, err := url.Parse(s.RedirectURI); err != nil {
+		return fmt.Errorf("invalid redirectURI: %w", err)
+	}
+	return nil
+}
+
 type oidcConfig struct {
 	Issuer                            string   `json:"issuer"`
 	AuthorizationEndpoint             string   `json:"authorization_endpoint"`
@@ -167,6 +175,7 @@ func (o *OIDCAdaptor) Init() {
 	parsed, err := url.Parse(o.spec.RedirectURI)
 	if err != nil {
 		logger.Errorf("parse redirectURI error: %s", err)
+		return
 	}
 	o.redirectPath = parsed.Path
 }
