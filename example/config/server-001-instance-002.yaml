@@ -1,7 +1,0 @@
-registryName: etcd-service-registry-example
-serviceName: service-001
-instanceID: instance-002
-scheme:
-hostIP: 127.0.0.1
-port: 9092
-tags: [v2]

@@ -1,0 +1,32 @@
+[package]
+name = "easegress-desktop"
+version = "3.0.0-alpha.1"
+edition = "2024"
+license = "Apache-2.0"
+
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow = "1"
+tauri = { version = "2", features = ["tray-icon"] }
+eg-gateway = {path="../crates/eg-gateway",features= ["wasm"] }
+eg-core = {path="../crates/eg-core"}
+eg-storage = {path="../crates/eg-storage"}
+serde_json = "1"
+tokio = {version="1",features= ["full"] }
+uuid = {version="1",features= ["v4"] }
+url = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+lto = "thin"
+strip = true

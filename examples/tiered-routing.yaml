@@ -1,0 +1,42 @@
+schema: 1
+description: Local-first models with explicit cloud escalation
+targets:
+  local:
+    kind: model
+    url: http://127.0.0.1:11434
+    protocol: openai
+    model: qwen3:8b
+  cloud:
+    kind: model
+    url: https://api.openai.com
+    protocol: openai
+    model: gpt-4.1-mini
+    credential: env:OPENAI_API_KEY
+    input_microusd_per_token: 1
+    output_microusd_per_token: 2
+policies:
+  budget:
+    max_output_tokens: 1024
+    requests_per_minute: 30
+flows:
+  models:
+    entry: choose
+    nodes:
+      choose:
+        kind: branch
+        expression: "has(request.body.model) && request.body.model == 'cloud'"
+        on_true: cloud
+        on_false: local
+      local:
+        kind: proxy
+        target: local
+        fallback: cloud
+      cloud:
+        kind: proxy
+        target: cloud
+routes:
+  - name: ai
+    prefix: /v1
+    methods: [POST]
+    flow: models
+    policies: [budget]

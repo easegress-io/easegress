@@ -1,5 +1,0 @@
-kind: EtcdServiceRegistry
-name: etcd-service-registry-example
-endpoints: ['127.0.0.1:2379']
-prefix: "/services/"
-cacheTimeout: 5s

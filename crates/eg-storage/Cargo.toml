@@ -1,0 +1,15 @@
+[package]
+name = "eg-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+eg-core.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rusqlite = { version = "0.43", features = ["bundled"] }
+redis = { version = "0.32", default-features = false, features = ["script", "tls-rustls", "tls-rustls-webpki-roots"] }

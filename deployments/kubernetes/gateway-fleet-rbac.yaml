@@ -1,0 +1,50 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: easegress-gateway-fleet
+rules:
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gatewayclasses, gateways, httproutes, grpcroutes, tcproutes, udproutes, tlsroutes, referencegrants, backendtlspolicies, listenersets]
+    verbs: [list]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gatewayclasses/status, gateways/status, httproutes/status, grpcroutes/status, tcproutes/status, udproutes/status, tlsroutes/status, backendtlspolicies/status, listenersets/status]
+    verbs: [patch]
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [secrets, configmaps]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [list, create, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [create, patch, delete]
+  - apiGroups: [certificates.k8s.io]
+    resources: [clustertrustbundles]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: easegress-gateway-data-plane
+rules:
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gatewayclasses, gateways]
+    verbs: [get]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [httproutes, grpcroutes, tcproutes, udproutes, tlsroutes, referencegrants, backendtlspolicies, listenersets]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [namespaces, services]
+    verbs: [list]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [secrets, configmaps]
+    verbs: [get]
+  - apiGroups: [certificates.k8s.io]
+    resources: [clustertrustbundles]
+    verbs: [get]

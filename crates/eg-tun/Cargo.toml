@@ -1,0 +1,19 @@
+[package]
+name = "eg-tun"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap = { version = "4", features = ["derive", "env"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+ipnet = "2"
+tokio.workspace = true
+tun = { version = "0.8.17", features = ["async"] }
+tun2proxy = { version = "0.8.7", default-features = false }
+uuid.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis"] }

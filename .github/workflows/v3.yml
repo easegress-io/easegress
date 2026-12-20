@@ -1,0 +1,36 @@
+name: Verify Easegress V3
+
+on:
+  push:
+    branches: [v3]
+  pull_request:
+    branches: [v3]
+
+permissions:
+  contents: read
+
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
+      - run: cargo +1.95.0 fmt --all -- --check
+      - run: cargo +1.95.0 clippy --locked --workspace --all-targets --features eg/wasm -- -D warnings
+      - run: cargo +1.95.0 test --locked --workspace --features eg/wasm
+      - run: cargo +1.95.0 build --locked -p eg --features wasm
+      - run: python3 tests/e2e.py
+      - run: python3 tests/uploads.py
+      - run: python3 tests/canary.py
+      - run: python3 tests/save_as_tool.py
+      - run: python3 tests/product_features.py
+      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - run: REDIS_SERVER=/usr/bin/redis-server python3 tests/distributed.py
+
+  desktop:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+      - run: cargo +1.95.0 fmt --check --manifest-path desktop/Cargo.toml
+      - run: cargo +1.95.0 check --locked --manifest-path desktop/Cargo.toml

@@ -1,0 +1,23 @@
+[package]
+name = "eg"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+wasm = ["eg-gateway/wasm"]
+
+[dependencies]
+eg-core.workspace = true
+eg-gateway.workspace = true
+eg-storage.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+reqwest.workspace = true
+clap = {version="4",features=["derive"]}
+tracing-subscriber = {version="0.3",features=["env-filter"]}
+keyring = "3"
+toml_edit = "0.25"

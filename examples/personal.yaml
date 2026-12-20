@@ -1,0 +1,26 @@
+schema: 1
+description: Personal AI workspace
+targets:
+  ollama:
+    kind: model
+    url: http://127.0.0.1:11434
+    protocol: openai
+    model: qwen3:8b
+  tools:
+    kind: tool
+    url: http://127.0.0.1:3000/mcp
+mcp_policies: [sensitive_tools]
+policies:
+  local:
+    allow: request.identity != 'anonymous'
+    max_output_tokens: 2048
+    requests_per_minute: 60
+  sensitive_tools:
+    denied_tools: [tools__delete_all]
+    approval_tools: [tools__send_email, tools__push_code]
+routes:
+  - name: models
+    prefix: /v1
+    methods: [POST, GET]
+    target: ollama
+    policies: [local]

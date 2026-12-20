@@ -1,0 +1,14 @@
+{
+  "bundle": {
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "externalBin": ["binaries/eg-tun"],
+    "resources": {
+      "binaries/wintun.dll": "wintun.dll",
+      "binaries/WINTUN-LICENSE.txt": "WINTUN-LICENSE.txt"
+    },
+    "windows": {
+      "nsis": { "installMode": "perMachine" }
+    }
+  }
+}

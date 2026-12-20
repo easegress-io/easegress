@@ -1,0 +1,27 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: snapshots.gateway.easegress.io
+spec:
+  group: gateway.easegress.io
+  scope: Namespaced
+  names:
+    plural: snapshots
+    singular: snapshot
+    kind: Snapshot
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [snapshot]
+              properties:
+                snapshot:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true

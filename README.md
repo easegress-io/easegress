@@ -1,235 +1,201 @@
-# Easegress  <!-- omit from toc -->
+# Easegress V3
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/easegress-io/easegress)](https://goreportcard.com/report/github.com/easegress-io/easegress)
-[![GitHub Workflow Status (branch)](https://img.shields.io/github/actions/workflow/status/easegress-io/easegress/test.yml?branch=main)](https://github.com/easegress-io/easegress/actions/workflows/test.yml)
-[![codecov](https://codecov.io/gh/easegress-io/easegress/branch/main/graph/badge.svg?token=5Q80B98LPI)](https://codecov.io/gh/easegress-io/easegress)
-[![Docker pulls](https://img.shields.io/docker/pulls/megaease/easegress.svg)](https://hub.docker.com/r/megaease/easegress)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/easegress-io/easegress)](https://github.com/easegress-io/easegress/blob/main/go.mod)
-[![Join Easegress Slack](https://img.shields.io/badge/slack-easegress-brightgreen?logo=slack)](https://cloud-native.slack.com/messages/easegress)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/8265/badge)](https://www.bestpractices.dev/projects/8265)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Feasegress-io%2Feasegress.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Feasegress-io%2Feasegress?ref=badge_shield)
+Easegress connects AI applications, models, tools and services through a programmable Rust gateway.
+The desktop control tower and enterprise data plane use the same snapshot format, policy engine and traffic implementation.
 
-<a href="https://github.com/easegress-io/easegress">
-    <img src="./docs/imgs/easegress.svg"
-        alt="Easegress logo" title="Easegress" height="175" width="175" align="right"/>
-</a>
+## Run locally
 
-- [What is Easegress](#what-is-easegress)
-- [Features](#features)
-- [Getting Started](#getting-started)
-  - [Launch Easegress](#launch-easegress)
-  - [Reverse Proxy](#reverse-proxy)
-- [Use Cases](#use-cases)
-- [Documentation](#documentation)
-- [Easegress Portal](#easegress-portal)
-  - [Screenshots](#screenshots)
-- [Community](#community)
-- [Contributing](#contributing)
-- [License](#license)
-
-## What is Easegress
-
-`Easegress` is a Cloud Native traffic orchestration system designed for:
-
-- **High Availability:** Built-in Raft consensus & leader election provides 99.99% availability.
-- **Traffic Orchestration:** Simple orchestration of various filters for each traffic pipeline.
-- **High Performance:** Lightweight and essential features speed up the performance.
-- **Observability:** There are many meaningful statistics periodically in a readable way.
-- **Extensibility:** It's easy to develop your own filter or controller with high-level programming language.
-- **Integration:** The simple interfaces make it easy to integrate with other systems, such as Kubernetes Ingress, [EaseMesh](https://github.com/megaease/easemesh) sidecar, Workflow, etc.
-
-The architecture of Easegress:
-
-![architecture](./docs/imgs/architecture.png)
-
-And you can check [Easegress DeepWiki Page](https://deepwiki.com/easegress-io/easegress) to dive into more details.
-
-## Features
-
-- **Service Management**
-  - **Multiple protocols:**
-    - HTTP/1.1
-    - HTTP/2
-    - HTTP/3(QUIC)
-    - MQTT
-  - **Rich Routing Rules:** exact path, path prefix, regular expression of the path, method, headers, clientIPs.
-  - **Resilience&Fault Tolerance**
-    - **CircuitBreaker:** temporarily blocks possible failures.
-    - **RateLimiter:** limits the rate of incoming requests.
-    - **Retry:** repeats failed executions.
-    - **TimeLimiter:** limits the duration of execution.
-  - **Deployment Management**
-    - **Blue-green Strategy:** switches traffic at one time.
-    - **Canary Strategy:** schedules traffic slightly.
-  - **API Management**
-    - **API Aggregation:** aggregates results of multiple APIs.
-    - **API Orchestration:** orchestrates the flow of APIs.
-  - **Security**
-    - **IP Filter:** Limits access to IP addresses.
-    - **Static HTTPS:** static certificate files.
-    - **API Signature:** supports [HMAC](https://en.wikipedia.org/wiki/HMAC) verification.
-    - **JWT Verification:** verifies [JWT Token](https://jwt.io/).
-    - **OAuth2:** validates [OAuth/2](https://datatracker.ietf.org/doc/html/rfc6749) requests.
-    - **Let's Encrypt:** automatically manage certificate files.
-  - **Pipeline-Filter Mechanism**
-    - **Filter Management:** makes it easy to develop new filters.
-  - **Service Mesh**
-    - **Mesh Master:** is the control plane to manage the lifecycle of mesh services.
-    - **Mesh Sidecar:** is the data plane as the endpoint to do traffic interception and routing.
-    - **Mesh Ingress Controller:** is the mesh-specific ingress controller to route external traffic to mesh services.
-        > Notes: This feature is leveraged by [EaseMesh](https://github.com/megaease/easemesh)
-  - **Third-Part Integration**
-    - **FaaS** integrates with the serverless platform Knative.
-    - **Service Discovery** integrates with Eureka, Consul, Etcd, and Zookeeper.
-    - **Ingress Controller** integrates with Kubernetes as an ingress controller.
-- **Extensibility**
-  - **WebAssembly** executes user developed [WebAssembly](https://webassembly.org/) code.
-- **High Performance and Availability**
-  - **Adaption**: adapts request, response in the handling chain.
-  - **Validation**: headers validation, OAuth2, JWT, and HMAC verification.
-  - **Load Balance:** round-robin, random, weighted random, IP hash, header hash and support sticky sessions.
-  - **Cache:** for the backend servers.
-  - **Compression:** compresses body for the response.
-  - **Hot-Update:** updates both config and binary of Easegress in place without losing connections.
-- **Operation**
-  - **Easy to Integrate:** command line([egctl](docs/02.Tutorials/2.1.egctl-Usage.md)), Easegress Portal, HTTP clients such as curl, postman, etc.
-  - **Distributed Tracing**
-    - Built-in [OpenTelemetry](https://opentelemetry.io/), which provides a vendor-neutral API.
-  - **Observability**
-    - **Node:** role(primary, secondary), raft leader status, healthy or not, last heartbeat time, and so on
-    - **Traffic:** in multi-dimension: server and backend.
-      - **Throughput:** total and error statistics of request count, TPS/m1, m5, m15, and error percent, etc.
-      - **Latency:** p25, p50, p75, p95, p98, p99, p999.
-      - **Data Size:** request and response size.
-      - **Status Codes:** HTTP status codes.
-      - **TopN:** sorted by aggregated APIs(only in server dimension).
-- **AI Integration**
-  - **Proxy:** proxy requests to LLM providers like OpenAI, DeepSeek, Anthropic, etc.
-  - **Anthropic API Adaption:** adapts requests and responses in Anthropic API to OpenAI format.
-  - **Vector Database:** integrates with vector databases for caching.
-  - **Monitoring:** provides insights into the performance and usage of AI models.
-
-## Getting Started
-
-The basic usage of Easegress is to quickly set up a proxy for the backend servers.
-
-### Launch Easegress
-
-Easegress can be installed from pre-built binaries or from source. For details, see [Install](docs/01.Getting-Started/1.2.Install.md).
-
-Then we can execute the server:
-
-```bash
-$ easegress-server
-2023-09-06T15:12:49.256+08:00   INFO    cluster/config.go:110   config: advertise-client-urls: ...
-...
+```sh
+cargo run -p eg --features wasm -- up
 ```
 
-By default, Easegress opens ports 2379, 2380, and 2381; however, you can modify these settings along with other arguments either in the configuration file or via command-line arguments. For a complete list of arguments, please refer to the `easegress-server --help` command.
+The control tower listens on `http://127.0.0.1:19080` and the gateway on `http://127.0.0.1:19081`.
+The CLI prints the path to the local admin token.
+Open the control tower, enter that token, add a model or service, and issue a task token for your application.
+The desktop application unlocks its own local workspace automatically.
 
-After launching successfully, we could check the status of the one-node cluster.
-
-```bash
-$ egctl get member
-...
-
-$ egctl describe member
-...
+```sh
+make desktop
 ```
 
-### Reverse Proxy
+Package the desktop app with Tauri's CLI from the `desktop` directory.
 
-Assuming you have two backend HTTP services running at `127.0.0.1:9095` and `127.0.0.1:9096`, you can initiate an HTTP proxy from port 10080 to these backends using the following command:
-
-```bash
-$ egctl create httpproxy demo --port 10080 \
-  --rule="/pipeline=http://127.0.0.1:9095,http://127.0.0.1:9096"
+```sh
+cargo tauri build --bundles app
 ```
 
-Then try it:
+## One configuration, one history
 
-```bash
-curl -v 127.0.0.1:10080/pipeline
+`Listener`, `Target`, `Policy` and `Flow` define gateway behavior.
+Routes connect incoming paths to targets or flow graphs.
+A candidate is compiled before activation.
+Publishing compares its base revision with the current revision, so a stale change cannot overwrite a newer one.
+New requests use the new immutable snapshot while in-flight requests retain their original snapshot.
+
+```sh
+cargo run -p eg --features wasm -- check examples/personal.yaml
+cargo run -p eg --features wasm -- up --config examples/personal.yaml --capture-bodies
 ```
 
-The request will be forwarded to either `127.0.0.1:9095/pipeline` or `127.0.0.1:9096/pipeline`, utilizing a round-robin load-balancing policy.
+The examples use local services and credential references.
+Keep upstream keys in the OS keyring or environment and reference them with `keyring:NAME` or `env:NAME`.
+Task tokens contain no upstream credentials.
+Budget reservations, spent usage and revocations persist independently of configuration history.
 
-More about getting started with Easegress:
+## Control surfaces
 
-- [Quick Start](docs/01.Getting-Started/1.1.Quick-Start.md)
-- [Install Easegress](docs/01.Getting-Started/1.2.Install.md)
-- [Main Concepts](docs/01.Getting-Started/1.3.Concepts.md)
+The control tower exposes connections, policy and flow editing, decision records, tasks, approvals, twin reports and configuration history.
+The authenticated admin MCP endpoint is `/api/mcp` on the control port.
+The task-authenticated federated MCP endpoint is `/mcp` on the gateway port.
+HTTP and stdio MCP servers can be connected as tool targets.
 
-## Use Cases
+```sh
+EASEGRESS_TASK_TOKEN='<task token>' eg mcp-bridge --url http://127.0.0.1:19081/mcp
+EASEGRESS_TASK_TOKEN='<task token>' eg connect claude-code --config /path/to/settings.json
+```
 
-The following examples show how to use Easegress for different scenarios.
+Client configuration changes create private backups.
+Restore checks that the managed configuration has not been edited before replacing it.
 
-- [API Aggregation](docs/02.Tutorials/2.3.Pipeline-Explained.md#api-aggregation) - Aggregating many APIs into a single API.
-- [Cluster Deployment](docs/05.Administration/5.1.Config-and-Cluster-Deployment.md) - How to deploy multiple Easegress cluster nodes.
-- [Canary Release](docs/03.Advanced-Cookbook/3.04.Canary-Release.md) - How to do canary release with Easegress.
-- [Distributed Tracing](docs/03.Advanced-Cookbook/3.05.Distributed-Tracing.md) - How to do APM tracing  - Zipkin.
-- [FaaS](docs/03.Advanced-Cookbook/3.09.FaaS.md) - Supporting Knative FaaS integration
-- [Flash Sale](docs/03.Advanced-Cookbook/3.09.FaaS.md) - How to do high concurrent promotion sales with Easegress
-- [Kubernetes Ingress Controller](docs/04.Cloud-Native/4.1.Kubernetes-Ingress-Controller.md) - How to integrate with Kubernetes as ingress controller
-- [LoadBalancer](docs/02.Tutorials/2.3.Pipeline-Explained.md#load-balancer) - A number of the strategies of load balancing
-- [MQTTProxy](docs/03.Advanced-Cookbook/3.01.MQTT-Proxy.md) - An Example to MQTT proxy with Kafka backend.
-- [Multiple API Orchestration](docs/03.Advanced-Cookbook/3.03.Multiple-API-Orchestration.md) - An Telegram translation bot.
-- [Performance](docs/03.Advanced-Cookbook/3.11.Performance.md) - Performance optimization - compression, caching etc.
-- [Pipeline](docs/02.Tutorials/2.3.Pipeline-Explained.md) - How to orchestrate HTTP filters for requests/responses handling
-- [Resilience and Fault Tolerance](docs/02.Tutorials/2.4.Resilience.md) - CircuitBreaker, RateLimiter, Retry, TimeLimiter, etc. (Porting from [Java resilience4j](https://github.com/resilience4j/resilience4j))
-- [Security](docs/02.Tutorials/2.5.Traffic-Verification.md) - How to do authentication by Header, JWT, HMAC, OAuth2, etc.
-- [Service Registry](docs/03.Advanced-Cookbook/3.06.Service-Registry.md) - Supporting the Microservice registries - Zookeeper, Eureka, Consul, Nacos, etc.
-- [WebAssembly](docs/03.Advanced-Cookbook/3.07.WasmHost.md) - Using AssemblyScript to extend the Easegress
-- [WebSocket](docs/02.Tutorials/2.6.Websocket.md) - WebSocket proxy for Easegress
-- [Workflow](docs/03.Advanced-Cookbook/3.10.Workflow.md) - An Example to make a workflow for a number of APIs.
+## Save as Tool
 
-For full list, see [Tutorials](docs/02.Tutorials/README.md) and [Cookbook](docs/03.Advanced-Cookbook/README.md).
+In a snapshot, list the read-only MCP operations that an operator may turn into a Recipe.
+Use the names returned by `tools/list`, including the target prefix.
+For example, the [Kubernetes reader](examples/kubernetes_read.py) uses a namespace-scoped kubeconfig with read access to Pods, Pod logs and events.
 
-## Documentation
+```yaml
+targets:
+  k8s:
+    kind: tool
+    command: [python3, examples/kubernetes_read.py, --namespace, demo, --kubeconfig, /path/to/reader.yaml]
+recipe_sources:
+  - k8s__pod_status
+  - k8s__container_resources
+  - k8s__pod_events
+  - k8s__container_logs
+```
 
-- [Getting Started](docs/01.Getting-Started/README.md)
-- [Tutorials](docs/02.Tutorials/README.md)
-- [Advanced Cookbook](docs/03.Advanced-Cookbook/README.md)
-- [Cloud Native](docs/04.Cloud-Native/README.md)
-- [Administration](docs/05.Administration/README.md)
-- [Development](docs/06.Development-for-Easegress/README.md)
-- [Reference](docs/07.Reference/README.md)
+Run the source calls under one task and open **Black box → Save as Tool**.
+Choose up to 16 successful calls from that task at the current revision, give the tool a name, version and description, then run Twin.
+The capture stores field names, JSON types and task-scoped value fingerprints.
+Identical arguments with matching names share an input.
+When a new argument matches an earlier output by name and value, the generator binds it to the most recent matching step.
+Review the inferred dependencies and returned fields before selecting **Approve & publish tool**.
+Twin checks the recorded bindings and invalid inputs offline.
+The published tool executes the approved steps in order against live services and stops on the first failed step or unexpected result shape.
 
-## Easegress Portal
+For automation, send this body to `POST /api/recipes/from-flights` on the authenticated control port, with the trace IDs in execution order.
+The optional `expected_inputs` check rejects an unexpected public interface.
 
-[Easegress Portal](https://github.com/easegress-io/easegress-portal) is an intuitive, open-source user interface for the Easegress traffic orchestration system. Developed with React.js, this portal provides config management, metrics, and visualizations, enhancing the overall Easegress experience.
+```json
+{
+  "name": "diagnose_oom",
+  "version": "1.0.0",
+  "description": "Collect termination state, limits, events and logs for a pod.",
+  "trace_ids": ["<status trace>", "<resources trace>", "<events trace>", "<logs trace>"],
+  "expected_inputs": ["namespace", "pod"]
+}
+```
 
-### Screenshots
+Inspect the candidate under `snapshot.tool_recipes` and post `{"report_id":"<id>","approved":true}` to `/api/promote` within ten minutes.
+The approval binds both entry points to the reviewed snapshot.
+Grant a second task `tools: [saved__diagnose_oom]` to call the composition.
+Direct access to individual source tools requires a separate grant.
+Source policies, identity denials, rate limits and task quotas apply to each underlying read.
+Choose a newer semantic version to replace a tool or restore a previous snapshot to roll back.
 
-**1. Cluster Management**
+```sh
+curl -H "Authorization: Bearer $EASEGRESS_TASK_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"namespace":"demo","pod":"renderer"}' http://127.0.0.1:19081/tools/diagnose_oom
+curl -H "Authorization: Bearer $EASEGRESS_TASK_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"saved__diagnose_oom","arguments":{"namespace":"demo","pod":"renderer"}}}' \
+  http://127.0.0.1:19081/mcp
+```
 
-![cluster](./docs/imgs/portal/cluster.png)
+## Stream a file upload
 
-**2. Traffic Management**
+Direct HTTP service routes and managed HTTPRoutes stream request bodies as the upstream reads them.
+For example, save this snapshot and start the gateway with `eg up --config uploads.yaml` alongside an upload service on port 9000.
 
-![traffic http server](./docs/imgs/portal/traffic-http-server.png)
+```yaml
+targets:
+  files: {kind: service, url: "http://127.0.0.1:9000"}
+routes:
+  - name: uploads
+    prefix: /upload
+    methods: [POST, PUT]
+    target: files
+```
 
-**3. Pipeline Management**
+Use a task token for the uploads route and send a file with `curl -H "Authorization: Bearer $EASEGRESS_TASK_TOKEN" -F file=@archive.tar http://127.0.0.1:19081/upload`.
+The proxy preserves known lengths and forwards unknown lengths with streaming framing.
+The 4 MiB buffer limit applies to flows, model requests, routes or targets with policies, per-input pricing, retries, mirrors and JSON replay capture.
+Listener authorization can impose its own request body limit.
 
-![pipeline detail](./docs/imgs/portal/pipeline-detail.png)
+## Try a model on selected tasks
 
-## Community
+In **Twin & history**, choose **Try a model** and select a direct model route such as `models` in [the personal example](examples/personal.yaml).
+Choose a destination, model ID, token prices and eligible tasks, then set the failure count and duration.
+Run the offline checks and approve the live canary.
+Only requests with the selected task IDs on that route use the candidate.
+The panel shows the first streamed token latency, completed attempts, failures and cost.
+Stop the trial from the panel or let it expire.
 
-- Open [GitHub issues](https://github.com/easegress-io/easegress/issues/new/choose) for bugs, feature requests, questions, and documentation problems.
-- Join the [Easegress Slack channel](https://cloud-native.slack.com/messages/easegress) for public development discussion.
-- Report security vulnerabilities privately to Yun Long <longdeqidao@gmail.com>.
+For API clients, submit a candidate snapshot and test cases to `POST /api/twin`.
+Change just the model target or the route's choice of model, keeping its policies intact.
+Use a passing report that exercised the route to start the trial on the same admin endpoint with `POST /api/twin/canary`.
 
-### Community Tools
+```json
+{
+  "report_id": "<Twin report ID>",
+  "route": "models",
+  "task_ids": ["<task ID>"],
+  "failure_threshold": 1,
+  "duration_seconds": 1800,
+  "approved": true
+}
+```
 
-- [KubeStellar Console Guided Install](https://console.kubestellar.io/missions/install-easegress) - Step-by-step guided installation with pre-flight checks, validation, troubleshooting, and rollback.
+Each SQLite workspace or shared Redis namespace supports one active trial with 1 to 100 task IDs, 1 to 100 cumulative failures and a lifetime of 1 to 86400 seconds.
+Replicas use the candidate only when their active revision matches the report's base.
+Upstream HTTP 429, 5xx and transport failures count toward rollback.
+The triggering request returns its error and subsequent requests use the base model once the threshold is reached.
+An upstream 503 with no usage releases the model reservation, while explicit usage is billed at the candidate rates.
+The task's request count includes the failed request.
+Use `GET /api/twin/canary` on any replica for the current or last trial and `POST /api/twin/canary/{id}/stop` to stop it early.
+Publishing a different base revision ends the trial.
+To roll out a successful candidate, run Twin again and follow the regular approval and publication process.
 
-## Contributing
+## Enterprise operation
 
-See [Contributing guide](./CONTRIBUTING.md#contributing). The project welcomes contributions and suggestions that abide by the [CNCF Code of Conduct](./CODE_OF_CONDUCT.md).
+Use `--enterprise` to require a passing twin report and explicit approval before promotion.
+Use `--redis-url-env VARIABLE --namespace NAME` to share task identities, budgets, request allowances, revocations and tool approvals between nodes.
+Use `--control-plane URL --provider-token env:VARIABLE` to follow an approved control-plane snapshot.
+Use `--kubernetes-snapshot NAMESPACE/NAME` to consume a Kubernetes Snapshot resource with projected service-account credentials.
+Use `--otlp-endpoint URL/v1/traces` to export decision traces.
+The admin API remains bound to loopback and can be reached through an authenticated administrative tunnel or a Kubernetes port-forward.
 
-## License
+## Verify
 
-Easegress is under the Apache 2.0 license. See the [LICENSE](./LICENSE) file for details.
+```sh
+make fmt
+make vet
+make test
+make integration_test
+REDIS_SERVER=/path/to/redis-server python3 tests/distributed.py
+```
 
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Feasegress-io%2Feasegress.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Feasegress-io%2Feasegress?ref=badge_large)
+Traffic tests create loopback fixtures and isolated data directories.
+The component tests exercise the WIT contract, memory limits and fuel exhaustion.
+See [acceptance requirements](docs/acceptance.md) for the full desktop and cluster workflow.
+
+## Development
+
+The Rust workspace lives at the repository root.
+See [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for the current development workflow.
+The historical V2 release notes remain in `CHANGELOG.md`.
+
+For Kubernetes resource layout, publication and namespace-level egress enforcement, see [Kubernetes deployment](deployments/kubernetes/README.md).
+
+For operating-system proxy, transparent IP routing, authenticated HTTPS previews and installing Recipes, see [desktop integration](docs/desktop-integration.md).
+For company login and role configuration, see [enterprise SSO](docs/enterprise-sso.md).

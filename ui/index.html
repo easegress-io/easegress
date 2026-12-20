@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Easegress · Control tower</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="#"
+        ><span class="mark">e</span> easegress <small>V3</small></a
+      >
+      <div class="workspace">
+        <span class="workspace-icon">◈</span>
+        <div>
+          Personal workspace<small id="mode-label">Local gateway</small>
+        </div>
+      </div>
+      <nav aria-label="Main navigation">
+        <button data-page="tower" aria-label="Control tower" class="selected">
+          <span aria-hidden="true">⌘ </span><span>Control tower</span></button
+        ><button data-page="connections" aria-label="Connections">
+          <span aria-hidden="true">⇄ </span><span>Connections</span></button
+        ><button data-page="policies" aria-label="Policies & flows">
+          <span aria-hidden="true">◇ </span
+          ><span>Policies & flows</span></button
+        ><button data-page="flights" aria-label="Black box">
+          <span aria-hidden="true">▤ </span><span>Black box</span></button
+        ><button data-page="tasks" aria-label="Tasks & budgets">
+          <span aria-hidden="true">◷ </span><span>Tasks & budgets</span></button
+        ><button data-page="twin" aria-label="Twin & history">
+          <span aria-hidden="true">⧉ </span><span>Twin & history</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button id="open-assistant">
+          ✧ Talk to your gateway <kbd>⌘ K</kbd>
+        </button>
+        <div class="local-status">
+          <i id="status-dot"></i><span id="connection-status">Connecting</span
+          ><button id="lock" title="Lock the control tower">↗</button>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <span class="eyebrow"
+            >WORKSPACE / <span id="breadcrumb">OVERVIEW</span></span
+          >
+          <h1 id="page-title">Control tower</h1>
+        </div>
+        <div class="header-actions">
+          <button id="approval-button" class="badge hidden">
+            Approvals <b id="approval-count">0</b></button
+          ><span class="revision" id="revision">Waiting for gateway</span
+          ><button class="primary" id="add-connection">+ Connect</button>
+        </div>
+      </header>
+      <div id="content"></div>
+      <footer>
+        <span id="footer-status">Easegress 3.0.0-alpha.1</span
+        ><span>Local-first. Yours to shape.</span>
+      </footer>
+    </main>
+    <dialog id="login">
+      <form id="login-form">
+        <span class="mark">e</span>
+        <h2>Your gateway. Your control.</h2>
+        <p>
+          Enter the admin token from your gateway’s data directory to unlock
+          this workspace.
+        </p>
+        <label
+          >Admin token<input
+            id="admin-token"
+            type="password"
+            required
+            autocomplete="current-password"
+            autofocus
+        /></label>
+        <p class="error" id="login-error"></p>
+        <button class="primary" type="submit">Open control tower →</button
+        ><small>The token stays in this tab’s session storage.</small
+        ><a class="hidden" id="login-sso" href="/auth/start"
+          >Sign in with your company</a
+        >
+      </form>
+    </dialog>
+    <dialog id="modal">
+      <div id="modal-content"></div>
+      <button class="close" id="close-modal" aria-label="Close dialog">
+        ×
+      </button>
+    </dialog>
+    <section
+      id="assistant"
+      class="drawer hidden"
+      aria-label="Gateway assistant"
+    >
+      <div class="drawer-head">
+        <div>
+          <span class="eyebrow">YOUR GATEWAY ASSISTANT</span>
+          <h2>What would you change?</h2>
+        </div>
+        <button id="close-assistant" aria-label="Close assistant">×</button>
+      </div>
+      <div id="conversation">
+        <p>
+          Describe a change to your routes, models or policies. I’ll compile it
+          and replay the policy decisions before you publish.
+        </p>
+      </div>
+      <form id="assistant-form">
+        <label for="assistant-mode">What do you want to do?</label>
+        <select id="assistant-mode">
+          <option value="change">Propose a change</option>
+          <option value="explain">Explain what happened</option>
+        </select>
+        <label class="sr-only" for="instruction">Gateway instruction</label
+        ><textarea
+          id="instruction"
+          placeholder="Keep work requests on approved models and redact email addresses…"
+          required
+        ></textarea
+        ><label class="toggle"
+          ><input id="autopilot" type="checkbox" /> Auto-publish passing changes
+          in personal mode</label
+        ><button class="primary" type="submit">Generate & test ↗</button>
+      </form>
+    </section>
+    <div id="toast" role="status" class="hidden"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

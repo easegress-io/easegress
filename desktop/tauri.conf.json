@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Easegress",
+  "version": "3.0.0-alpha.1",
+  "identifier": "io.easegress.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "windows": [],
+    "security": { "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:19080; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:" }
+  },
+  "bundle": { "active": true, "targets": ["app", "dmg"], "shortDescription": "Your AI traffic, under your control", "category": "DeveloperTool" }
+}

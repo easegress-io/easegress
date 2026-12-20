@@ -1,0 +1,5 @@
+package easegress:policy@1.0.0;
+
+world policy {
+  export transform: func(input: string) -> string;
+}
