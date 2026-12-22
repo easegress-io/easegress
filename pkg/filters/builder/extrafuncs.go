@@ -54,6 +54,10 @@ func toFloat64(val interface{}) float64 {
 		return float64(v)
 	case uintptr:
 		return float64(v)
+	case float32:
+		return float64(v)
+	case float64:
+		return v
 	case json.Number:
 		f, e := v.Float64()
 		if e == nil {
