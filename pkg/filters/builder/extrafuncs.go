@@ -80,13 +80,17 @@ func mergeObject(objs ...map[string]interface{}) interface{} {
 	var merge func(a, b map[string]interface{})
 	merge = func(a, b map[string]interface{}) {
 		for k, v := range b {
-			ma, oka := a[k].(map[string]interface{})
 			mb, okb := v.(map[string]interface{})
-			if oka && okb {
-				merge(ma, mb)
-			} else {
+			if !okb {
 				a[k] = v
+				continue
 			}
+			ma, oka := a[k].(map[string]interface{})
+			if !oka {
+				ma = map[string]interface{}{}
+				a[k] = ma
+			}
+			merge(ma, mb)
 		}
 	}
 
