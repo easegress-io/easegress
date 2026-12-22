@@ -18,8 +18,10 @@
 package builder
 
 import (
+	"bytes"
 	"encoding/json"
 	"testing"
+	"text/template"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -37,6 +39,8 @@ func TestToFloat64(t *testing.T) {
 	assert.Equal(float64(1), toFloat64(uint64(1)))
 	assert.Equal(float64(1), toFloat64(uint(1)))
 	assert.Equal(float64(1), toFloat64(uintptr(1)))
+	assert.Equal(float64(1.5), toFloat64(float32(1.5)))
+	assert.Equal(float64(1.5), toFloat64(float64(1.5)))
 	assert.Equal(float64(123), toFloat64(json.Number("123")))
 	assert.Equal(float64(1), toFloat64("1"))
 	assert.Panics(func() { toFloat64("s") })
@@ -51,6 +55,11 @@ func TestExtraFuncs(t *testing.T) {
 	assert.Equal(float64(360), extraFuncs["mulf"].(func(a, b interface{}) float64)(120, 3))
 	assert.Equal(float64(40), extraFuncs["divf"].(func(a, b interface{}) float64)(120, 3))
 	assert.Panics(func() { extraFuncs["divf"].(func(a, b interface{}) float64)(120, 0) })
+
+	tpl := template.Must(template.New("").Funcs(extraFuncs).Parse(`{{addf (mulf 1.5 2) 0.5}}`))
+	var buf bytes.Buffer
+	assert.NoError(tpl.Execute(&buf, nil))
+	assert.Equal("3.5", buf.String())
 
 	assert.Equal("", extraFuncs["log"].(func(level, msg string) string)("debug", "debug"))
 	assert.Equal("", extraFuncs["log"].(func(level, msg string) string)("info", "info"))
