@@ -96,6 +96,9 @@ func TestMergeObject(t *testing.T) {
 	result := mergeObject(obj1, obj2, nil)
 	m := result.(map[string]interface{})
 
+	assert.Equal(map[string]interface{}{"e1": 10, "e3": 5}, obj1["e"])
+	assert.Equal(map[string]interface{}{"e1": 3, "e2": 4}, obj2["e"])
+
 	assert.Equal(1, m["a"])
 	assert.Equal(3, m["b"])
 	assert.Equal(4, m["c"])
