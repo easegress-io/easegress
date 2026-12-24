@@ -27,6 +27,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strconv"
 	"sync"
@@ -1786,6 +1787,49 @@ func TestHTTPDeleteSession(t *testing.T) {
 
 	for _, c := range clients {
 		c.Disconnect(200)
+	}
+}
+
+func TestHTTPTransferInvalidMemberURL(t *testing.T) {
+	assert := assert.New(t)
+
+	received := make(chan HTTPJsonData, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data := HTTPJsonData{}
+		assert.Nil(codectool.DecodeJSON(r.Body, &data))
+		received <- data
+	}))
+	defer srv.Close()
+
+	// A service name is a valid port in the api-addr option, but not in a URL.
+	invalidURL, err := updatePort("http://localhost:2380", "localhost:http-alt")
+	assert.Nil(err)
+
+	broker := newBroker(getDefaultSpec(), newStorage(nil), &mockMuxMapper{}, func(_, _ string) (map[string]string, error) {
+		return map[string]string{
+			"invalid": invalidURL,
+			"valid":   srv.URL,
+		}, nil
+	})
+	defer broker.close()
+
+	jsonData, err := codectool.MarshalJSON(HTTPJsonData{Topic: "client", QoS: 1, Payload: "data"})
+	assert.Nil(err)
+	req := httptest.NewRequest(http.MethodPost, "/mqtt", bytes.NewReader(jsonData))
+	w := httptest.NewRecorder()
+
+	assert.NotPanics(func() {
+		broker.httpTopicsPublishHandler(w, req)
+	})
+	assert.Equal(http.StatusOK, w.Code)
+
+	// The invalid member is skipped, the valid one still gets the message.
+	select {
+	case data := <-received:
+		assert.Equal("client", data.Topic)
+		assert.True(data.Distributed)
+	case <-time.After(5 * time.Second):
+		assert.Fail("message not transferred to the valid member")
 	}
 }
 
