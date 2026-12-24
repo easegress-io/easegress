@@ -29,7 +29,10 @@ import (
 
 	"github.com/megaease/easegress/v2/pkg/context"
 	"github.com/megaease/easegress/v2/pkg/logger"
+	"github.com/megaease/easegress/v2/pkg/object/pipeline"
+	"github.com/megaease/easegress/v2/pkg/option"
 	"github.com/megaease/easegress/v2/pkg/protocols/httpprot"
+	"github.com/megaease/easegress/v2/pkg/supervisor"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -348,4 +351,58 @@ func toWindowsPath(path string) string {
 		newPath += string(os.PathSeparator)
 	}
 	return newPath
+}
+
+func TestInheritKeepsPreviousGenerationOpen(t *testing.T) {
+	assert := assert.New(t)
+
+	prev := &FileServer{spec: &Spec{Root: t.TempDir()}}
+	prev.Init()
+
+	next := &FileServer{spec: &Spec{Root: t.TempDir()}}
+	next.Inherit(prev)
+	defer next.Close()
+
+	// The caller of Inherit owns the previous generation and closes it.
+	select {
+	case <-prev.pool.done:
+		assert.Fail("Inherit should not close the previous generation")
+	default:
+	}
+	assert.NotPanics(prev.Close)
+}
+
+func TestPipelineReload(t *testing.T) {
+	assert := assert.New(t)
+
+	yamlConfig := fmt.Sprintf(`
+name: pipeline
+kind: Pipeline
+filters:
+- name: fileserver
+  kind: FileServer
+  root: %q
+  index: ["index.html"]
+  hidden: [".git"]
+  tryFiles: ["{path}"]
+  cache:
+    cacheFileExtensionFilters:
+    - pattern: ["*.html"]
+      extension: [".html"]
+`, t.TempDir())
+
+	super := supervisor.NewMock(option.New(), nil, nil, nil, false, nil, nil)
+	prevSpec, err := super.NewSpec(yamlConfig)
+	assert.Nil(err)
+	nextSpec, err := super.NewSpec(yamlConfig)
+	assert.Nil(err)
+
+	prev := &pipeline.Pipeline{}
+	prev.Init(prevSpec, nil)
+
+	next := &pipeline.Pipeline{}
+	assert.NotPanics(func() {
+		next.Inherit(nextSpec, prev, nil)
+	})
+	next.Close()
 }
