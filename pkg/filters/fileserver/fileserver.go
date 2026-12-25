@@ -161,7 +161,6 @@ func (f *FileServer) Init() {
 
 // Inherit inherits previous generation of FileServer.
 func (f *FileServer) Inherit(previousGeneration filters.Filter) {
-	previousGeneration.Close()
 	f.Init()
 }
 
