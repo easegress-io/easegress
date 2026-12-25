@@ -577,11 +577,11 @@ func (b *Broker) requestTransfer(span *model.SpanContext, egName, name string, d
 	}
 	for _, url := range urls {
 		req, err := http.NewRequest(http.MethodPost, url, bytes.NewBuffer(jsonData))
-		req.Header = header.Clone()
 		if err != nil {
 			logger.SpanErrorf(span, "make new request failed: %v", err)
 			continue
 		}
+		req.Header = header.Clone()
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			logger.SpanErrorf(span, "http client send msg failed:%v", err)
