@@ -1,5 +1,12 @@
 #!/bin/bash
 
+{
+# The rest of this script is one group in braces. bash reads a group up to its
+# closing brace before it runs any of it. If the download of this script stops
+# early, what arrived is then a syntax error and nothing runs. Without the
+# group, bash would run the part that arrived and could exit 0 with Easegress
+# half installed.
+
 set -e
 
 RED='\033[0;31m'
@@ -89,3 +96,4 @@ if [[ "${OS}" == "linux" ]]; then
 fi
 
 echo "Installed successfully"
+}
