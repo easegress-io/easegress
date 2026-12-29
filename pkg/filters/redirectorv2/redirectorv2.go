@@ -151,7 +151,19 @@ func (r *Redirector) reload() {
 func (r *Redirector) Handle(ctx *context.Context) string {
 	req := ctx.GetInputRequest().(*httpprot.Request)
 
-	redirectURL := deepCopyURL(*req.URL())
+	// The URL of a request received by the HTTP server only holds the path
+	// and query, so take the scheme and host from the request itself.
+	// Otherwise the Location header misses them (e.g. "https:///path") and
+	// a request that already matches the target is redirected again.
+	reqURL := deepCopyURL(*req.URL())
+	if reqURL.Scheme == "" {
+		reqURL.Scheme = req.Scheme()
+	}
+	if reqURL.Host == "" {
+		reqURL.Host = req.Host()
+	}
+
+	redirectURL := deepCopyURL(*reqURL)
 
 	if r.spec.Scheme != nil {
 		redirectURL.Scheme = *r.spec.Scheme
@@ -196,7 +208,7 @@ func (r *Redirector) Handle(ctx *context.Context) string {
 		}
 	}
 
-	if req.URL().String() == redirectURL.String() {
+	if reqURL.String() == redirectURL.String() {
 		return ""
 	}
 
