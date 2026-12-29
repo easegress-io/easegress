@@ -18,7 +18,9 @@
 package redirectorv2
 
 import (
+	"crypto/tls"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/megaease/easegress/v2/pkg/context"
@@ -272,6 +274,100 @@ func TestRedirectorHandle2(t *testing.T) {
 				location := resp.Header().Get("Location")
 				assert.Equal(t, tt.expectedURL, location)
 				assert.Equal(t, tt.expectedStatus, resp.StatusCode())
+			}
+		})
+	}
+}
+
+// TestRedirectorHandleServerRequest uses requests as the HTTP server receives
+// them: the URL only has the path, the host is in the Host header and the
+// scheme depends on TLS or X-Forwarded-Proto.
+func TestRedirectorHandleServerRequest(t *testing.T) {
+	strPtr := func(s string) *string { return &s }
+	hostPtr := func(s string) *gwapis.PreciseHostname {
+		h := gwapis.PreciseHostname(s)
+		return &h
+	}
+
+	tests := []struct {
+		name           string
+		host           string
+		tls            bool
+		forwardedProto string
+		spec           gwapis.HTTPRequestRedirectFilter
+		expectedResult string
+		expectedURL    string
+	}{
+		{
+			name:           "http to https",
+			host:           "example.com",
+			spec:           gwapis.HTTPRequestRedirectFilter{Scheme: strPtr("https")},
+			expectedResult: resultRedirected,
+			expectedURL:    "https://example.com/user/data/profile?id=1",
+		},
+		{
+			name:           "https request is not redirected to https again",
+			host:           "example.com",
+			tls:            true,
+			spec:           gwapis.HTTPRequestRedirectFilter{Scheme: strPtr("https")},
+			expectedResult: "",
+		},
+		{
+			name:           "https behind a proxy is not redirected to https again",
+			host:           "example.com",
+			forwardedProto: "https",
+			spec:           gwapis.HTTPRequestRedirectFilter{Scheme: strPtr("https")},
+			expectedResult: "",
+		},
+		{
+			name:           "change hostname keeps the scheme",
+			host:           "localhost:8080",
+			spec:           gwapis.HTTPRequestRedirectFilter{Hostname: hostPtr("example.com")},
+			expectedResult: resultRedirected,
+			expectedURL:    "http://example.com/user/data/profile?id=1",
+		},
+		{
+			name:           "same hostname is not redirected",
+			host:           "example.com",
+			spec:           gwapis.HTTPRequestRedirectFilter{Hostname: hostPtr("example.com")},
+			expectedResult: "",
+		},
+		{
+			name: "replace full path keeps scheme and host",
+			host: "example.com",
+			tls:  true,
+			spec: gwapis.HTTPRequestRedirectFilter{Path: &gwapis.HTTPPathModifier{
+				Type:            gwapis.FullPathHTTPPathModifier,
+				ReplaceFullPath: strPtr("/newpath"),
+			}},
+			expectedResult: resultRedirected,
+			expectedURL:    "https://example.com/newpath?id=1",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stdReq := httptest.NewRequest("GET", "/user/data/profile?id=1", nil)
+			stdReq.Host = tt.host
+			if tt.tls {
+				stdReq.TLS = &tls.ConnectionState{}
+			} else {
+				stdReq.TLS = nil
+			}
+			if tt.forwardedProto != "" {
+				stdReq.Header.Set("X-Forwarded-Proto", tt.forwardedProto)
+			}
+			req, _ := httpprot.NewRequest(stdReq)
+			ctx := context.New(nil)
+			ctx.SetInputRequest(req)
+
+			rd := &Redirector{spec: &Spec{HTTPRequestRedirectFilter: tt.spec}}
+			result := rd.Handle(ctx)
+			assert.Equal(t, tt.expectedResult, result)
+
+			if result == resultRedirected {
+				resp := ctx.GetOutputResponse().(*httpprot.Response)
+				assert.Equal(t, tt.expectedURL, resp.Header().Get("Location"))
 			}
 		})
 	}
