@@ -16,6 +16,9 @@ controller:
   # masterURL: # url to kube-api-server
   namespaces:
   - default
+  # what to write to the status of ingresses, set at most one of them
+  # publishService: # namespace/name of a service, its addresses are used
+  # publishAddresses: # list of IP addresses and host names
 
 # number of Easegress IngressController replicas
 replicas: 1

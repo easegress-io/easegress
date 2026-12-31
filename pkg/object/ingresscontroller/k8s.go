@@ -35,6 +35,7 @@ import (
 
 	apicorev1 "k8s.io/api/core/v1"
 	apinetv1 "k8s.io/api/networking/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 )
@@ -56,7 +57,19 @@ func isResourceChanged(oldObj, newObj interface{}) bool {
 		return isEndpointsChanged(ep, newObj.(*apicorev1.Endpoints))
 	}
 
+	// the status of an ingress has no effect on the translation, and we may
+	// have updated it ourselves
+	if ing, ok := oldObj.(*apinetv1.Ingress); ok {
+		return isIngressChanged(ing, newObj.(*apinetv1.Ingress))
+	}
+
 	return true
+}
+
+func isIngressChanged(a, b *apinetv1.Ingress) bool {
+	return a.UID != b.UID ||
+		!equality.Semantic.DeepEqual(a.Spec, b.Spec) ||
+		!equality.Semantic.DeepEqual(a.Annotations, b.Annotations)
 }
 
 func isEndpointsChanged(a, b *apicorev1.Endpoints) bool {
@@ -111,8 +124,9 @@ func isSubsetsChanged(a, b apicorev1.EndpointSubset) bool {
 
 type k8sClient struct {
 	namespaces      []string
-	clientset       *kubernetes.Clientset
+	clientset       kubernetes.Interface
 	informerFactory informers.SharedInformerFactory
+	publishService  *publishServiceWatcher
 	eventCh         chan interface{}
 }
 
@@ -206,7 +220,7 @@ func (c *k8sClient) event() <-chan interface{} {
 	return c.eventCh
 }
 
-func (c *k8sClient) watch(namespaces []string) (chan struct{}, error) {
+func (c *k8sClient) watch(namespaces []string, publishService string) (chan struct{}, error) {
 	stopCh := make(chan struct{})
 
 	if len(namespaces) == 0 {
@@ -242,6 +256,9 @@ func (c *k8sClient) watch(namespaces []string) (chan struct{}, error) {
 	}
 
 	c.informerFactory = factory
+	if publishService != "" {
+		c.publishService = c.watchPublishService(publishService, stopCh)
+	}
 	return stopCh, nil
 }
 
