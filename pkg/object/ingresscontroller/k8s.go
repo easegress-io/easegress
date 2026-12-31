@@ -110,10 +110,12 @@ func isSubsetsChanged(a, b apicorev1.EndpointSubset) bool {
 }
 
 type k8sClient struct {
-	namespaces      []string
-	clientset       *kubernetes.Clientset
-	informerFactory informers.SharedInformerFactory
-	eventCh         chan interface{}
+	namespaces []string
+	clientset  kubernetes.Interface
+	// one factory per watched namespace, because a factory keeps only one
+	// informer for each resource type
+	informerFactories map[string]informers.SharedInformerFactory
+	eventCh           chan interface{}
 }
 
 // OnAdd is called on Resource Add Events.
@@ -218,8 +220,11 @@ func (c *k8sClient) watch(namespaces []string) (chan struct{}, error) {
 		opts.LabelSelector = "owner!=helm"
 	}
 
-	factory := informers.NewSharedInformerFactory(c.clientset, resyncPeriod)
+	factories := make(map[string]informers.SharedInformerFactory, len(namespaces))
 	for _, ns := range namespaces {
+		factory := informers.NewSharedInformerFactory(c.clientset, resyncPeriod)
+		factories[ns] = factory
+
 		informer := networkingv1.New(factory, ns, nil).Ingresses().Informer()
 		informer.AddEventHandler(c)
 
@@ -231,22 +236,34 @@ func (c *k8sClient) watch(namespaces []string) (chan struct{}, error) {
 
 		informer = corev1.New(factory, ns, internalinterfaces.TweakListOptionsFunc(notHelm)).Secrets().Informer()
 		informer.AddEventHandler(c)
+
+		factory.Start(stopCh)
 	}
 
-	factory.Start(stopCh)
-	for typ, ok := range factory.WaitForCacheSync(stopCh) {
-		if !ok {
-			close(stopCh)
-			return nil, fmt.Errorf("timed out waiting for controller caches to sync %s", typ)
+	for ns, factory := range factories {
+		for typ, ok := range factory.WaitForCacheSync(stopCh) {
+			if !ok {
+				close(stopCh)
+				return nil, fmt.Errorf("timed out waiting for controller caches of namespace %q to sync %s", ns, typ)
+			}
 		}
 	}
 
-	c.informerFactory = factory
+	c.informerFactories = factories
 	return stopCh, nil
 }
 
+// informerFactory returns the factory which watches the namespace, it must be
+// the namespace of an ingress returned by getIngresses.
+func (c *k8sClient) informerFactory(namespace string) informers.SharedInformerFactory {
+	if factory, ok := c.informerFactories[namespace]; ok {
+		return factory
+	}
+	return c.informerFactories[metav1.NamespaceAll]
+}
+
 func (c *k8sClient) getService(namespace, name string) (*apicorev1.Service, error) {
-	service, err := c.informerFactory.Core().V1().Services().Lister().Services(namespace).Get(name)
+	service, err := c.informerFactory(namespace).Core().V1().Services().Lister().Services(namespace).Get(name)
 	if errors.IsNotFound(err) {
 		err = nil
 	}
@@ -254,7 +271,7 @@ func (c *k8sClient) getService(namespace, name string) (*apicorev1.Service, erro
 }
 
 func (c *k8sClient) getEndpoints(namespace, name string) (*apicorev1.Endpoints, error) {
-	endpoint, err := c.informerFactory.Core().V1().Endpoints().Lister().Endpoints(namespace).Get(name)
+	endpoint, err := c.informerFactory(namespace).Core().V1().Endpoints().Lister().Endpoints(namespace).Get(name)
 	if errors.IsNotFound(err) {
 		err = nil
 	}
@@ -262,7 +279,7 @@ func (c *k8sClient) getEndpoints(namespace, name string) (*apicorev1.Endpoints, 
 }
 
 func (c *k8sClient) getSecret(namespace, name string) (*apicorev1.Secret, error) {
-	secret, err := c.informerFactory.Core().V1().Secrets().Lister().Secrets(namespace).Get(name)
+	secret, err := c.informerFactory(namespace).Core().V1().Secrets().Lister().Secrets(namespace).Get(name)
 	if errors.IsNotFound(err) {
 		err = nil
 	}
@@ -272,8 +289,8 @@ func (c *k8sClient) getSecret(namespace, name string) (*apicorev1.Secret, error)
 func (c *k8sClient) getIngresses(ingressClass string) []*apinetv1.Ingress {
 	var result []*apinetv1.Ingress
 
-	lister := c.informerFactory.Networking().V1().Ingresses().Lister()
 	for _, ns := range c.namespaces {
+		lister := c.informerFactory(ns).Networking().V1().Ingresses().Lister()
 		list, err := lister.Ingresses(ns).List(labels.Everything())
 		if err != nil {
 			logger.Errorf("Failed to get ingresses from namespace %s: %v", ns, err)
