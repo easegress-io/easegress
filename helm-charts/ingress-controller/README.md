@@ -39,6 +39,8 @@ The following table lists the configurable parameters of the Ingress Controller 
 |-----|------|---------|-------------|
 | service.nodePort | int | `30080` | nodePort for Easegress Ingress Controller. |
 | replicas | int | `1` | number of Easegress Ingress Controllers |
+| controller.publishService | string | | `namespace/name` of the service whose addresses are written to the status of ingresses |
+| controller.publishAddresses | list | | IP addresses and host names to write to the status of ingresses, can't be used together with `controller.publishService` |
 | log.path | string | `/opt/easegress/log` | log path inside container |
 
 

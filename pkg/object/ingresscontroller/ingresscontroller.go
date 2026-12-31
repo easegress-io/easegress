@@ -20,6 +20,7 @@ package ingresscontroller
 
 import (
 	"fmt"
+	"net"
 	"strings"
 	"sync"
 	"time"
@@ -29,6 +30,7 @@ import (
 	"github.com/megaease/easegress/v2/pkg/object/httpserver"
 	"github.com/megaease/easegress/v2/pkg/object/trafficcontroller"
 	"github.com/megaease/easegress/v2/pkg/supervisor"
+	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 const (
@@ -74,8 +76,40 @@ type (
 		MasterURL    string           `json:"masterURL,omitempty"`
 		Namespaces   []string         `json:"namespaces,omitempty"`
 		IngressClass string           `json:"ingressClass,omitempty"`
+
+		// PublishService is the namespace/name of the service in front of
+		// Easegress, its addresses are written to the status of ingresses.
+		PublishService string `json:"publishService,omitempty"`
+		// PublishAddresses are the IP addresses and host names to write to the
+		// status of ingresses.
+		PublishAddresses []string `json:"publishAddresses,omitempty"`
 	}
 )
+
+// Validate validates the spec of IngressController.
+func (spec Spec) Validate() error {
+	if spec.PublishService != "" && len(spec.PublishAddresses) > 0 {
+		return fmt.Errorf("publishService and publishAddresses are mutually exclusive")
+	}
+
+	if spec.PublishService != "" {
+		ns, name, ok := strings.Cut(spec.PublishService, "/")
+		if !ok || ns == "" || name == "" || strings.Contains(name, "/") {
+			return fmt.Errorf("invalid publishService %q, want namespace/name", spec.PublishService)
+		}
+	}
+
+	for _, addr := range spec.PublishAddresses {
+		if net.ParseIP(addr) != nil {
+			continue
+		}
+		if errs := validation.IsDNS1123Subdomain(addr); len(errs) > 0 {
+			return fmt.Errorf("invalid publishAddresses %q: %s", addr, strings.Join(errs, ", "))
+		}
+	}
+
+	return nil
+}
 
 // Category returns the category of IngressController.
 func (ic *IngressController) Category() supervisor.ObjectCategory {
@@ -155,7 +189,7 @@ func (ic *IngressController) run() {
 		err    error
 	)
 	for {
-		stopCh, err = ic.k8sClient.watch(ic.spec.Namespaces)
+		stopCh, err = ic.k8sClient.watch(ic.spec.Namespaces, ic.spec.PublishService)
 		if err == nil {
 			break
 		}
@@ -169,6 +203,12 @@ func (ic *IngressController) run() {
 	}
 	logger.Infof("successfully watched ingress related resources")
 
+	// status updates are slow when there are many ingresses, they must not
+	// delay the translation
+	statusCh := make(chan struct{}, 1)
+	ic.wg.Add(1)
+	go ic.publishStatus(statusCh, statusSyncInterval)
+
 	// process resource update events
 	for {
 		select {
@@ -178,6 +218,10 @@ func (ic *IngressController) run() {
 
 		case <-ic.k8sClient.event():
 			err = ic.translate()
+			select {
+			case statusCh <- struct{}{}:
+			default:
+			}
 
 		// retry if last translation failed, the k8sClient.event() won't send
 		// a new event in this case, so we need a timer

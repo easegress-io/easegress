@@ -18,6 +18,15 @@ data:
     {{- end }}
     {{- end }}
     ingressClass: {{ .Values.ingressClass.name }}
+    {{- with .Values.controller.publishService }}
+    publishService: {{ . }}
+    {{- end }}
+    {{- with .Values.controller.publishAddresses }}
+    publishAddresses:
+    {{- range . }}
+    - {{ . | quote }}
+    {{- end }}
+    {{- end }}
     httpServer:
       port: 8080
       https: false
